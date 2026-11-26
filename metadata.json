@@ -1,0 +1,6 @@
+{
+  "name": "Football Elite Pro",
+  "description": "Plataforma completa de treinamento esportivo, fundamentos técnicos, rotinas de atleta, avaliações detalhadas e Elite Coach AI para futebol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "AthleteProfile": {
+      "title": "AthleteProfile",
+      "description": "Athlete profile and personalized weekly routine configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "age": { "type": "integer", "description": "Player age in years." },
+        "experienceLevel": { "type": "string", "enum": ["INICIANTE", "INTERMEDIARIO", "AVANCADO"] },
+        "primaryPosition": { "type": "string", "enum": ["GOLEIRO", "ZAGUEIRO", "LATERAL", "VOLANTE", "MEIA", "PONTA", "ATACANTE"] },
+        "trainingDays": { "type": "array", "description": "Selected weekly training days." },
+        "preferredTime": { "type": "string", "description": "Preferred daily training window." },
+        "schoolSchedule": { "type": "string", "description": "School or study schedule window." },
+        "otherCommitments": { "type": "string", "description": "Other weekly commitments." },
+        "availableLocation": { "type": "string", "enum": ["CAMPO", "QUADRA", "QUINTAL", "CASA"] },
+        "commuteMinutes": { "type": "integer", "description": "Travel time in minutes." },
+        "hasBall": { "type": "boolean", "description": "Whether player has a football." },
+        "hasEquipment": { "type": "boolean", "description": "Whether player has cones/ladder/goals." },
+        "mainGoal": { "type": "string", "description": "Primary athletic learning objective." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "age", "experienceLevel", "primaryPosition", "trainingDays", "preferredTime", "availableLocation", "commuteMinutes", "hasBall", "hasEquipment", "mainGoal", "createdAt", "updatedAt"]
+    },
+    "TrainingLog": {
+      "title": "TrainingLog",
+      "description": "Completed exercise, session, or lesson log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase Auth UID." },
+        "itemId": { "type": "string", "description": "Catalog ID of the exercise, session, or lesson." },
+        "itemType": { "type": "string", "enum": ["EXERCISE", "SESSION", "COURSE_LESSON", "ASSESSMENT"] },
+        "title": { "type": "string", "description": "Title of the completed activity." },
+        "fundamental": { "type": "string", "description": "Primary football fundamental practiced." },
+        "durationMinutes": { "type": "integer", "description": "Duration in minutes." },
+        "perceivedEffort": { "type": "integer", "description": "Rate of perceived exertion (1-10)." },
+        "comprehensionRating": { "type": "integer", "description": "Self-assessed understanding (1-5)." },
+        "difficultyLevel": { "type": "string", "enum": ["INICIAL", "INTERMEDIARIO", "AVANCADO"] },
+        "notes": { "type": "string", "description": "Player observations and reflections." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "itemType", "title", "fundamental", "durationMinutes", "perceivedEffort", "comprehensionRating", "difficultyLevel", "notes", "createdAt", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Favorite and Save-for-Later marker for catalog content.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentId": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["EXERCISE", "SESSION", "COURSE", "POSITION", "ASSESSMENT"] },
+        "title": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "savedForLater": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "contentId", "contentType", "title", "favorite", "savedForLater", "createdAt", "updatedAt"]
+    },
+    "AssessmentRecord": {
+      "title": "AssessmentRecord",
+      "description": "Recorded educational assessment or self-evaluation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "assessmentId": { "type": "string" },
+        "assessmentTitle": { "type": "string" },
+        "evaluationMode": { "type": "string", "enum": ["AUTOAVALIACAO", "ATIVIDADE_REGISTRADA", "SUPERVISIONADA", "PROFISSIONAL"] },
+        "fundamental": { "type": "string" },
+        "scoreLabel": { "type": "string" },
+        "observations": { "type": "string" },
+        "nextStep": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "assessmentId", "assessmentTitle", "evaluationMode", "fundamental", "scoreLabel", "observations", "nextStep", "createdAt", "updatedAt"]
+    },
+    "RoutineDayNote": {
+      "title": "RoutineDayNote",
+      "description": "Daily status and reorganization note inside Athlete Routine.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayKey": { "type": "string", "enum": ["SEG", "TER", "QUA", "QUI", "SEX", "SAB", "DOM"] },
+        "status": { "type": "string", "enum": ["PLANEJADO", "CONCLUIDO", "REORGANIZADO", "DESCANSO"] },
+        "customNote": { "type": "string" },
+        "adjustedForRainOrNoField": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayKey", "status", "customNote", "adjustedForRainOrNoField", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AthleteProfile" },
+      "description": "Private athlete profile and routine setup owned by userId."
+    },
+    "/users/{userId}/trainingLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TrainingLog" },
+      "description": "User-scoped history of completed exercises, sessions, and lessons."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "User-scoped favorites and saved-for-later items."
+    },
+    "/users/{userId}/assessments/{recordId}": {
+      "schema": { "$ref": "#/entities/AssessmentRecord" },
+      "description": "User-scoped assessment records."
+    },
+    "/users/{userId}/routineTasks/{dayKey}": {
+      "schema": { "$ref": "#/entities/RoutineDayNote" },
+      "description": "User-scoped weekly routine status and adjustments."
+    }
+  }
+}

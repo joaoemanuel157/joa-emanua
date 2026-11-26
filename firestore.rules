@@ -1,0 +1,198 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidAthleteProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.age is int && data.age >= 6 && data.age <= 65 &&
+        data.experienceLevel in ['INICIANTE', 'INTERMEDIARIO', 'AVANCADO'] &&
+        data.primaryPosition in ['GOLEIRO', 'ZAGUEIRO', 'LATERAL', 'VOLANTE', 'MEIA', 'PONTA', 'ATACANTE'] &&
+        data.trainingDays is list && data.trainingDays.size() <= 7 &&
+        (data.trainingDays.size() == 0 || data.trainingDays[0] is string) &&
+        data.preferredTime is string && data.preferredTime.size() >= 1 && data.preferredTime.size() <= 40 &&
+        (!('schoolSchedule' in data) || (data.schoolSchedule is string && data.schoolSchedule.size() <= 80)) &&
+        (!('otherCommitments' in data) || (data.otherCommitments is string && data.otherCommitments.size() <= 120)) &&
+        data.availableLocation in ['CAMPO', 'QUADRA', 'QUINTAL', 'CASA'] &&
+        data.commuteMinutes is int && data.commuteMinutes >= 0 && data.commuteMinutes <= 180 &&
+        data.hasBall is bool &&
+        data.hasEquipment is bool &&
+        data.mainGoal is string && data.mainGoal.size() >= 1 && data.mainGoal.size() <= 120 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrainingLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 80 &&
+        data.itemType in ['EXERCISE', 'SESSION', 'COURSE_LESSON', 'ASSESSMENT'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.fundamental is string && data.fundamental.size() >= 1 && data.fundamental.size() <= 60 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+        data.perceivedEffort is int && data.perceivedEffort >= 1 && data.perceivedEffort <= 10 &&
+        data.comprehensionRating is int && data.comprehensionRating >= 1 && data.comprehensionRating <= 5 &&
+        data.difficultyLevel in ['INICIAL', 'INTERMEDIARIO', 'AVANCADO'] &&
+        data.notes is string && data.notes.size() <= 500 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookmarkItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.contentId is string && data.contentId.size() >= 1 && data.contentId.size() <= 80 &&
+        data.contentType in ['EXERCISE', 'SESSION', 'COURSE', 'POSITION', 'ASSESSMENT'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.favorite is bool &&
+        data.savedForLater is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAssessmentRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.assessmentId is string && data.assessmentId.size() >= 1 && data.assessmentId.size() <= 80 &&
+        data.assessmentTitle is string && data.assessmentTitle.size() >= 1 && data.assessmentTitle.size() <= 120 &&
+        data.evaluationMode in ['AUTOAVALIACAO', 'ATIVIDADE_REGISTRADA', 'SUPERVISIONADA', 'PROFISSIONAL'] &&
+        data.fundamental is string && data.fundamental.size() >= 1 && data.fundamental.size() <= 60 &&
+        data.scoreLabel is string && data.scoreLabel.size() >= 1 && data.scoreLabel.size() <= 60 &&
+        data.observations is string && data.observations.size() <= 600 &&
+        data.nextStep is string && data.nextStep.size() <= 200 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoutineDayNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dayKey in ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM'] &&
+        data.status in ['PLANEJADO', 'CONCLUIDO', 'REORGANIZADO', 'DESCANSO'] &&
+        data.customNote is string && data.customNote.size() <= 300 &&
+        data.adjustedForRainOrNoField is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'age', 'experienceLevel', 'primaryPosition', 'trainingDays', 'preferredTime', 'availableLocation', 'commuteMinutes', 'hasBall', 'hasEquipment', 'mainGoal', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'age', 'experienceLevel', 'primaryPosition', 'trainingDays', 'preferredTime', 'schoolSchedule', 'otherCommitments', 'availableLocation', 'commuteMinutes', 'hasBall', 'hasEquipment', 'mainGoal', 'createdAt', 'updatedAt']) &&
+        isValidAthleteProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidAthleteProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'age', 'experienceLevel', 'primaryPosition', 'trainingDays', 'preferredTime', 'schoolSchedule', 'otherCommitments', 'availableLocation', 'commuteMinutes', 'hasBall', 'hasEquipment', 'mainGoal', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /trainingLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'itemId', 'itemType', 'title', 'fundamental', 'durationMinutes', 'perceivedEffort', 'comprehensionRating', 'difficultyLevel', 'notes', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'itemId', 'itemType', 'title', 'fundamental', 'durationMinutes', 'perceivedEffort', 'comprehensionRating', 'difficultyLevel', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidTrainingLog(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidTrainingLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().itemId == existing().itemId &&
+          incoming().itemType == existing().itemType &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'fundamental', 'durationMinutes', 'perceivedEffort', 'comprehensionRating', 'difficultyLevel', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(bookmarkId) &&
+          incoming().keys().hasAll(['userId', 'contentId', 'contentType', 'title', 'favorite', 'savedForLater', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'contentId', 'contentType', 'title', 'favorite', 'savedForLater', 'createdAt', 'updatedAt']) &&
+          isValidBookmarkItem(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(bookmarkId) &&
+          isValidBookmarkItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().contentId == existing().contentId &&
+          incoming().contentType == existing().contentType &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'favorite', 'savedForLater', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      match /assessments/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(recordId) &&
+          incoming().keys().hasAll(['userId', 'assessmentId', 'assessmentTitle', 'evaluationMode', 'fundamental', 'scoreLabel', 'observations', 'nextStep', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'assessmentId', 'assessmentTitle', 'evaluationMode', 'fundamental', 'scoreLabel', 'observations', 'nextStep', 'createdAt', 'updatedAt']) &&
+          isValidAssessmentRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(recordId) &&
+          isValidAssessmentRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().assessmentId == existing().assessmentId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['assessmentTitle', 'evaluationMode', 'fundamental', 'scoreLabel', 'observations', 'nextStep', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /routineTasks/{dayKey} {
+        allow get: if isOwner(userId) && isValidId(dayKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(dayKey) &&
+          incoming().keys().hasAll(['userId', 'dayKey', 'status', 'customNote', 'adjustedForRainOrNoField', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dayKey', 'status', 'customNote', 'adjustedForRainOrNoField', 'createdAt', 'updatedAt']) &&
+          isValidRoutineDayNote(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(dayKey) &&
+          isValidRoutineDayNote(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().dayKey == existing().dayKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'customNote', 'adjustedForRainOrNoField', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(dayKey);
+      }
+    }
+  }
+}
