@@ -1,10 +1,11 @@
+
 name: Gerar APK Android
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - principal
 
 jobs:
   build:
@@ -20,15 +21,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar Gradle
+      - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Gerar APK
-        run: gradle -p aplicativo assembleDebug
+        run: gradle assembleDebug
 
-      - name: Salvar APK
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Meu-App-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          name: Football-Elite-Pro-APK
+          path: app/build/outputs/apk/debug/*.apk
           
